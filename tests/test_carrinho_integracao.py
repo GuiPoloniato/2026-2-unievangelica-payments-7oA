@@ -71,8 +71,21 @@ def test_item_persiste_no_banco(db):
     Act: Use listar_itens(db)
     Assert: Verifique se o item está na lista e se os dados estão corretos.
     """
-    # TODO: Implementar
-    pass
+    # Arrange
+    nome       = "Notebook Gamer"
+    preco      = 4500.00
+    quantidade = 1
+
+    # Act
+    adicionar_item(db, nome, preco, quantidade)
+    itens = listar_itens(db)
+
+    # Assert
+    assert len(itens) == 1
+    assert itens[0]["nome"]       == nome
+    assert itens[0]["preco"]      == pytest.approx(preco)
+    assert itens[0]["quantidade"] == quantidade
+
 
 def test_multiplos_itens_persistem(db):
     """
@@ -80,16 +93,31 @@ def test_multiplos_itens_persistem(db):
     Act: lista os itens
     Assert: exatamente 3 itens retornados
     """
-    # TODO: Implementar
-    pass
+    # Arrange
+    adicionar_item(db, "Mouse Gamer",      250.00, 1)
+    adicionar_item(db, "Teclado Mecânico", 450.00, 1)
+    adicionar_item(db, "Monitor 27\"",    1800.00, 1)
+
+    # Act
+    itens = listar_itens(db)
+
+    # Assert
+    assert len(itens) == 3
+
 
 def test_preco_negativo_lanca_value_error(db):
     """
     Assert: ValueError deve ser lançado
     Dica: use pytest.raises(ValueError)
     """
-    # TODO: Implementar
-    pass
+    # Arrange
+    nome             = "Produto Inválido"
+    preco_negativo   = -10.00
+    quantidade       = 1
+
+    # Act / Assert
+    with pytest.raises(ValueError):
+        adicionar_item(db, nome, preco_negativo, quantidade)
 
 
 # =====================================================================
@@ -101,24 +129,50 @@ def test_carrinho_vazio_retorna_zero(db):
     Arrange: banco vazio (nenhum insert)
     Act + Assert: calcular_total retorna 0.0
     """
-    # TODO: Implementar
-    pass
+    # Arrange
+    # (nenhum item inserido — fixture entrega banco limpo)
+
+    # Act
+    total = calcular_total(db)
+
+    # Assert
+    assert total == pytest.approx(0.0)
+
 
 def test_total_considera_quantidade(db):
     """
     Arrange: insere 3 unidades de R$ 50,00
     Assert: total == 150.0  (preco × quantidade)
     """
-    # TODO: Implementar
-    pass
+    # Arrange
+    adicionar_item(db, "Fone de Ouvido", 50.00, 3)
+
+    # Act
+    total = calcular_total(db)
+
+    # Assert
+    assert total == pytest.approx(150.0)
+
 
 def test_total_multiplos_itens(db):
     """
     Arrange: 3 itens com preços e quantidades diferentes
     Assert: total == soma correta
     """
-    # TODO: Implementar
-    pass
+    # Arrange
+    # Item 1: R$ 100,00 × 2 = R$ 200,00
+    # Item 2: R$ 75,50  × 1 = R$  75,50
+    # Item 3: R$ 30,00  × 4 = R$ 120,00
+    # Total esperado        = R$ 395,50
+    adicionar_item(db, "Cadeira Ergonômica", 100.00, 2)
+    adicionar_item(db, "Suporte de Notebook",  75.50, 1)
+    adicionar_item(db, "Cabo USB-C",           30.00, 4)
+
+    # Act
+    total = calcular_total(db)
+
+    # Assert
+    assert total == pytest.approx(395.50)
 
 
 # =====================================================================
@@ -131,13 +185,33 @@ def test_limpar_remove_todos_os_itens(db):
     Act: limpa o carrinho
     Assert: listar_itens retorna [] e total retorna 0.0
     """
-    # TODO: Implementar
-    pass
+    # Arrange
+    adicionar_item(db, "SSD 1TB",    400.00, 1)
+    adicionar_item(db, "Memória RAM", 250.00, 2)
+
+    # Act
+    limpar_carrinho(db)
+
+    # Assert
+    assert listar_itens(db) == []
+    assert calcular_total(db) == pytest.approx(0.0)
+
 
 def test_pode_adicionar_apos_limpar(db):
     """
     Arrange: adiciona, limpa, adiciona de novo
     Assert: somente o último item existe
     """
-    # TODO: Implementar
-    pass
+    # Arrange — primeira rodada (será descartada)
+    adicionar_item(db, "Produto Antigo", 999.00, 5)
+    limpar_carrinho(db)
+
+    # Act — segunda rodada (deve persistir sozinha)
+    adicionar_item(db, "Produto Novo", 199.00, 1)
+    itens = listar_itens(db)
+    total = calcular_total(db)
+
+    # Assert
+    assert len(itens) == 1
+    assert itens[0]["nome"]  == "Produto Novo"
+    assert total == pytest.approx(199.00)
